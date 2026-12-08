@@ -1,5 +1,10 @@
 # Release Notes for Stripe for Craft Commerce
 
+## Unreleased
+
+- The Payment Intents gateway can now take payments in Craft Commerce’s hosted checkout, with the Payment Element and Stripe’s Express Checkout Element (Apple Pay, Google Pay and Link).
+- Craft Commerce 5.8.0 or later is now required.
+
 ## 5.2.3 - 2026-11-10
 
 - Documented that subscriptions will be removed in Craft Commerce 6, and how to move them to the [Stripe plugin for Craft CMS](https://plugins.craftcms.com/stripe). ([#138](https://github.com/craftcms/commerce-stripe/issues/138))
