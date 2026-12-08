@@ -254,6 +254,9 @@ class PaymentIntents extends BaseGateway implements CheckoutGatewayInterface
             'locale' => Craft::$app->language,
             // The Payment Element has to match how the PaymentIntent will be captured
             'captureMethod' => $this->paymentType === 'authorize' ? 'manual' : 'automatic',
+            'messages' => [
+                'loadError' => Craft::t('commerce-stripe', 'Stripe couldn’t be loaded.'),
+            ],
         ];
     }
 

@@ -9,6 +9,8 @@
  */
 
 let stripePromise;
+// Replaced with the translated message when the module mounts
+let LOAD_ERROR = 'Stripe couldn’t be loaded.';
 
 function loadStripe(publishableKey) {
   stripePromise ??= new Promise((resolve, reject) => {
@@ -18,7 +20,7 @@ function loadStripe(publishableKey) {
       async: true,
     });
     script.onload = () => resolve(window.Stripe);
-    script.onerror = () => reject(new Error('Stripe couldn’t be loaded.'));
+    script.onerror = () => reject(new Error(LOAD_ERROR));
     document.head.appendChild(script);
   });
   return stripePromise.then((Stripe) => Stripe(publishableKey));
@@ -116,6 +118,7 @@ const shippingRates = (cart) =>
 export default {
   async mount(element, context) {
     const {ui, config, cart, amount} = context;
+    LOAD_ERROR = config.messages.loadError;
     const skeleton = ui.skeleton();
     const slot = document.createElement('div');
     element.append(skeleton, slot);
@@ -141,7 +144,9 @@ export default {
     await new Promise((resolve) => {
       paymentElement.on('ready', resolve);
       paymentElement.on('loaderror', (e) => {
-        slot.replaceWith(ui.alert(e.error?.message || 'Stripe couldn’t load.'));
+        slot.replaceWith(
+          ui.alert(e.error?.message || config.messages.loadError)
+        );
         resolve();
       });
       paymentElement.mount(slot);
@@ -165,7 +170,8 @@ export default {
   },
 
   async mountExpress(element, context) {
-    const {config, cartApi} = context;
+    const {config, cartApi, t} = context;
+    LOAD_ERROR = config.messages.loadError;
     let cart = context.cart;
     const stripe = await loadStripe(config.publishableKey);
     const elements = stripe.elements(
@@ -192,7 +198,7 @@ export default {
         // Rates depend on the address, so the sheet starts with what the cart has and updates once it’s shared
         options.shippingRates = rates().length
           ? rates()
-          : [{id: 'pending', displayName: 'Shipping', amount: 0}];
+          : [{id: 'pending', displayName: t('Shipping'), amount: 0}];
       }
       event.resolve(options);
     });

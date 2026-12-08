@@ -41,6 +41,7 @@ return [
     'Publishable API Key' => 'Publishable API Key',
     'Reset billing cycle' => 'Reset billing cycle',
     'Secret API Key' => 'Secret API Key',
+    'Stripe couldn’t be loaded.' => 'Stripe couldn’t be loaded.',
     'Stripe' => 'Stripe',
     'Stripe Status' => 'Stripe Status',
     'Stripe Sync' => 'Stripe Sync',
