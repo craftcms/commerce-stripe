@@ -129,13 +129,17 @@ export default {
     const stripe = await loadStripe(config.publishableKey);
     const elements = stripe.elements(elementsOptions(context, amount.amount));
 
-    // We pass the billing details we already have when confirming; Stripe collects whatever we don’t (never the email)
+    // We pass the billing details we already have when confirming, and Stripe collects whatever we don’t, such as a
+    // phone number for Link. Saying `never` for all billing details would make Stripe require every field, phone included.
+    const known = billingDetails(cart);
     const paymentElement = elements.create('payment', {
       layout: 'tabs',
       fields: {
-        billingDetails: cart.billingAddress?.countryCode
-          ? 'never'
-          : {email: 'never'},
+        billingDetails: {
+          email: 'never',
+          ...(known.name ? {name: 'never'} : {}),
+          ...(known.address ? {address: 'never'} : {}),
+        },
       },
       defaultValues: {
         billingDetails: {
