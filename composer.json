@@ -26,8 +26,8 @@
   "prefer-stable": true,
   "require": {
     "php": "^8.2",
-    "craftcms/cms": "^5.1.0",
-    "craftcms/commerce": "^5.0.13",
+    "craftcms/cms": "5.13.x-dev as 5.13.0",
+    "craftcms/commerce": "dev-commerce-checkout as 5.8.0",
     "stripe/stripe-php": "^13.0"
   },
   "require-dev": {

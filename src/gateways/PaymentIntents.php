@@ -8,6 +8,7 @@
 namespace craft\commerce\stripe\gateways;
 
 use Craft;
+use craft\commerce\base\CheckoutAddressGatewayInterface;
 use craft\commerce\base\Plan as BasePlan;
 use craft\commerce\base\RequestResponseInterface;
 use craft\commerce\base\SubscriptionResponseInterface;
@@ -32,6 +33,7 @@ use craft\commerce\stripe\models\forms\Subscription as SubscriptionForm;
 use craft\commerce\stripe\Plugin as StripePlugin;
 use craft\commerce\stripe\responses\CheckoutSessionResponse;
 use craft\commerce\stripe\responses\PaymentIntentResponse;
+use craft\commerce\stripe\web\assets\checkout\CheckoutAsset;
 use craft\commerce\stripe\web\assets\elementsform\ElementsFormAsset;
 use craft\commerce\stripe\web\assets\intentsform\IntentsFormAsset;
 use craft\elements\User;
@@ -58,10 +60,16 @@ use yii\base\NotSupportedException;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 2.0
  **/
-class PaymentIntents extends BaseGateway
+class PaymentIntents extends BaseGateway implements CheckoutAddressGatewayInterface
 {
     public const PAYMENT_FORM_TYPE_CHECKOUT = 'checkout';
     public const PAYMENT_FORM_TYPE_ELEMENTS = 'elements';
+
+    /**
+     * @var string[] The addresses (`shipping`, `billing`) collected with Stripe’s Address Element in the hosted checkout
+     * @since 5.3.0
+     */
+    public array $checkoutAddressTypes = [];
 
     /**
      * @event BeforeConfirmPaymentIntent The event that is triggered before a PaymentIntent is confirmed
@@ -226,6 +234,67 @@ class PaymentIntents extends BaseGateway
         } catch (Exception $exception) {
             return $this->createPaymentResponseFromError($exception);
         }
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getCheckoutModuleUrl(): string
+    {
+        return CheckoutAsset::moduleUrl();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getCheckoutConfig(Order $order): array
+    {
+        $currencies = Commerce::getInstance()->getCurrencies();
+        $currency = $order->getPaymentCurrency();
+
+        return [
+            'publishableKey' => $this->getPublishableKey(),
+            'currency' => strtolower($currency),
+            // Stripe takes amounts in the currency’s minor units
+            'subunits' => $currencies->getSubunitFor($currencies->getCurrencyByIso($currency)),
+            'locale' => Craft::$app->language,
+            // The Payment Element has to match how the PaymentIntent will be captured
+            'captureMethod' => $this->paymentType === 'authorize' ? 'manual' : 'automatic',
+            'messages' => [
+                'loadError' => Craft::t('commerce-stripe', 'Stripe couldn’t be loaded.'),
+            ],
+        ];
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getCheckoutAddressTypes(Order $order): array
+    {
+        return array_values(array_filter((array)$this->checkoutAddressTypes));
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getCheckoutPaymentAction(Transaction $transaction): ?array
+    {
+        // Straight after the payment the response is still an array; once saved it’s JSON
+        $data = is_array($transaction->response) ? $transaction->response : Json::decodeIfJson((string)$transaction->response);
+
+        // The checkout confirms the PaymentIntent in the browser, with the payment details Stripe Elements collected
+        if (!is_array($data) || ($data['object'] ?? null) !== 'payment_intent' || empty($data['client_secret'])) {
+            return null;
+        }
+
+        return [
+            'clientSecret' => $data['client_secret'],
+            // Where Stripe sends customers back to after a payment method that needs a redirect, such as a bank’s page
+            'returnUrl' => UrlHelper::actionUrl('commerce/payments/complete-payment', [
+                'commerceTransactionId' => $transaction->id,
+                'commerceTransactionHash' => $transaction->hash,
+            ]),
+        ];
     }
 
     /**
