@@ -1,4 +1,4 @@
-{% from "_includes/forms" import autosuggestField, booleanMenuField, selectField %}
+{% from "_includes/forms" import autosuggestField, booleanMenuField, checkboxGroupField, selectField %}
 
 {{ autosuggestField({
     label: "Publishable API Key"|t('commerce-stripe'),
@@ -31,4 +31,16 @@
     suggestEnvVars: true,
     value: gateway.getSigningSecret(false),
     errors: gateway.getErrors('signingSecret')
+}) }}
+
+{{ checkboxGroupField({
+    label: "Hosted Checkout Addresses"|t('commerce-stripe'),
+    instructions: "Collect these addresses with Stripe’s address form in the hosted checkout."|t('commerce-stripe'),
+    id: 'checkoutAddressTypes',
+    name: 'checkoutAddressTypes',
+    options: [
+        { label: "Shipping address"|t('commerce-stripe'), value: 'shipping' },
+        { label: "Billing address"|t('commerce-stripe'), value: 'billing' },
+    ],
+    values: gateway.checkoutAddressTypes,
 }) }}

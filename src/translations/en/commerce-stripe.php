@@ -63,4 +63,8 @@ return [
     'Your webhook endpoint signing secret.' => 'Your webhook endpoint signing secret.',
     'YYYY' => 'YYYY',
     '{cardType} ending in ••••{last4}' => '{cardType} ending in ••••{last4}',
+    'Hosted Checkout Addresses' => 'Hosted Checkout Addresses',
+    'Collect these addresses with Stripe’s address form in the hosted checkout.' => 'Collect these addresses with Stripe’s address form in the hosted checkout.',
+    'Shipping address' => 'Shipping address',
+    'Billing address' => 'Billing address',
 ];

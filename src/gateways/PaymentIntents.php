@@ -8,7 +8,7 @@
 namespace craft\commerce\stripe\gateways;
 
 use Craft;
-use craft\commerce\base\CheckoutGatewayInterface;
+use craft\commerce\base\CheckoutAddressGatewayInterface;
 use craft\commerce\base\Plan as BasePlan;
 use craft\commerce\base\RequestResponseInterface;
 use craft\commerce\base\SubscriptionResponseInterface;
@@ -60,10 +60,16 @@ use yii\base\NotSupportedException;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 2.0
  **/
-class PaymentIntents extends BaseGateway implements CheckoutGatewayInterface
+class PaymentIntents extends BaseGateway implements CheckoutAddressGatewayInterface
 {
     public const PAYMENT_FORM_TYPE_CHECKOUT = 'checkout';
     public const PAYMENT_FORM_TYPE_ELEMENTS = 'elements';
+
+    /**
+     * @var string[] The addresses (`shipping`, `billing`) collected with Stripe’s Address Element in the hosted checkout
+     * @since 5.3.0
+     */
+    public array $checkoutAddressTypes = [];
 
     /**
      * @event BeforeConfirmPaymentIntent The event that is triggered before a PaymentIntent is confirmed
@@ -258,6 +264,14 @@ class PaymentIntents extends BaseGateway implements CheckoutGatewayInterface
                 'loadError' => Craft::t('commerce-stripe', 'Stripe couldn’t be loaded.'),
             ],
         ];
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getCheckoutAddressTypes(Order $order): array
+    {
+        return array_values(array_filter((array)$this->checkoutAddressTypes));
     }
 
     /**

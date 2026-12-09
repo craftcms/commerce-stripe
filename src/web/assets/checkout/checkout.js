@@ -4,6 +4,9 @@
  * `mount()` renders the Payment Element. When the checkout’s Pay button calls `submit()`, the checkout creates the
  * PaymentIntent, this module confirms it with Stripe, and the checkout completes the payment.
  *
+ * `mountAddress()` renders the Address Element in place of the checkout’s address fields, when the gateway is set to
+ * collect addresses.
+ *
  * `mountExpress()` renders the Express Checkout Element (Apple Pay, Google Pay, Link) above the checkout. The wallet’s
  * sheet collects the email and addresses, which are set on the cart before paying.
  */
@@ -164,6 +167,73 @@ export default {
       },
       destroy() {
         paymentElement.destroy();
+        element.replaceChildren();
+      },
+    };
+  },
+
+  /**
+   * Renders Stripe’s Address Element in place of the checkout’s address fields, for the addresses chosen in the
+   * gateway’s “Hosted Checkout Addresses” setting. Each complete address is handed back to the checkout, which saves it
+   * to the cart.
+   */
+  async mountAddress(element, context) {
+    const {config, type, address, countries, onChange, ui} = context;
+    LOAD_ERROR = config.messages.loadError;
+    const skeleton = ui.skeleton();
+    const slot = document.createElement('div');
+    element.append(skeleton, slot);
+
+    const stripe = await loadStripe(config.publishableKey);
+    const elements = stripe.elements({
+      locale: config.locale?.slice(0, 2),
+      appearance: elementsOptions(context, 0).appearance,
+    });
+    const name = address
+      ? [address.firstName, address.lastName].filter(Boolean).join(' ')
+      : '';
+    const addressElement = elements.create('address', {
+      mode: type,
+      allowedCountries: countries,
+      defaultValues: address?.countryCode
+        ? {
+            name,
+            address: {
+              line1: address.addressLine1 || '',
+              line2: address.addressLine2 || '',
+              city: address.locality || '',
+              state: address.administrativeArea || '',
+              postal_code: address.postalCode || '',
+              country: address.countryCode,
+            },
+          }
+        : undefined,
+    });
+
+    let last = null;
+    addressElement.on('change', (event) => {
+      if (!event.complete) return;
+      const next = toAddress(event.value.name, event.value.address);
+      const key = JSON.stringify(next);
+      if (key === last) return;
+      last = key;
+      onChange(next);
+    });
+    await new Promise((resolve) => {
+      addressElement.on('ready', resolve);
+      addressElement.on('loaderror', (e) => {
+        slot.replaceWith(
+          ui.alert(e.error?.message || config.messages.loadError)
+        );
+        resolve();
+      });
+      addressElement.mount(slot);
+    });
+    skeleton.remove();
+
+    return {
+      destroy() {
+        addressElement.destroy();
         element.replaceChildren();
       },
     };

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - The Payment Intents gateway can now take payments in Craft Commerce’s hosted checkout, with the Payment Element and Stripe’s Express Checkout Element (Apple Pay, Google Pay and Link).
+- The Payment Intents gateway has a new “Hosted Checkout Addresses” setting, which collects the shipping or billing address with Stripe’s Address Element in the hosted checkout.
+- Added `craft\commerce\stripe\gateways\PaymentIntents::$checkoutAddressTypes`.
 - Craft Commerce 5.8.0 or later is now required.
 
 ## 5.2.3 - 2026-11-10
